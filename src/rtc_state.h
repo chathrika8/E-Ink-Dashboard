@@ -62,6 +62,13 @@ struct CalendarCache {
     bool    valid;
 };
 
+// Local sensor reading from AHT10 (updated every wake cycle)
+struct SensorReading {
+    int16_t  temp_c_x100;   // Temperature × 100 (e.g. 2350 = 23.50 °C)
+    uint16_t humidity_x100; // Relative humidity × 100 (e.g. 6125 = 61.25 %)
+    bool     valid;         // false until first successful read
+};
+
 // Cached Spotify data
 struct SpotifyCache {
     char    track[64];
@@ -97,6 +104,9 @@ struct RtcState {
     NotifEntry      notifications[NOTIF_MAX_COUNT];
     uint8_t         notif_head;         // Next write index
     uint8_t         notif_count;        // Unread notification count
+
+    // Local sensor data (AHT10 — read on every wake, no WiFi needed)
+    SensorReading   sensor;
 
     // Cached API data
     WeatherCache    weather;

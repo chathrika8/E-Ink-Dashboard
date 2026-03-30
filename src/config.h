@@ -33,6 +33,19 @@
 #define FULL_REFRESH_INTERVAL   10
 
 // -----------------------------------------------------------------------------
+// I2C bus — shared between AHT10 and any future I2C peripherals
+// GPIO 20/21 are hardware UART0, repurposed here (USB-CDC handles serial).
+// -----------------------------------------------------------------------------
+#define I2C_SDA_PIN     20
+#define I2C_SCL_PIN     21
+#define I2C_FREQ_HZ     400000  // 400 kHz fast mode
+
+// AHT10 temperature & humidity sensor
+#define AHT10_I2C_ADDR  0x38    // Default address (ADDR pin LOW)
+// Reading interval: refresh every wake cycle (sensor takes ~80 ms)
+// Units reported: Celsius for temperature, % for relative humidity
+
+// -----------------------------------------------------------------------------
 // GPIO — Buttons (active LOW, external 10 kΩ pull-up to 3.3 V)
 // -----------------------------------------------------------------------------
 #define BTN_MODE_PIN    10  // Short press = next mode; Long press ≥2 s = BLE config

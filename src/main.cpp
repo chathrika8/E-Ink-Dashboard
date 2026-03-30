@@ -38,6 +38,7 @@
 #include "connectivity/wifi_client.h"
 #include "connectivity/ble_server.h"
 #include "connectivity/ntp_sync.h"
+#include "sensors/aht10.h"
 
 // Font includes needed for splash/reset screens drawn directly in main.cpp
 #include <Fonts/FreeSans9pt7b.h>
@@ -143,6 +144,11 @@ void setup() {
     } else if (needsRefresh) {
         activeMode->fetchData(g_rtc); // Local fetch (e.g. LittleFS quotes)
     }
+
+    // 6b. AHT10 local sensor — read on every wake cycle (fast, no WiFi needed).
+    //     I2C is separate from SPI so it can run while display is uninitialised.
+    Aht10Sensor::read(g_rtc);   // silently skips if sensor not wired
+    Aht10Sensor::end();          // release I2C bus / float pins before sleep
 
     // 7. Render active mode to display
     renderActiveMode(activeMode);

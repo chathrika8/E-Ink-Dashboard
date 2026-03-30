@@ -59,6 +59,19 @@ void ModeSystem::render(RtcState& state) {
         y += ROW_H;
     };
 
+    // AHT10 local sensor
+    char sensorBuf[40];
+    if (state.sensor.valid) {
+        snprintf(sensorBuf, sizeof(sensorBuf), "%d.%02d\xB0""C  %d.%02d%%RH",
+                 state.sensor.temp_c_x100 / 100,
+                 abs(state.sensor.temp_c_x100 % 100),
+                 state.sensor.humidity_x100 / 100,
+                 state.sensor.humidity_x100 % 100);
+    } else {
+        strncpy(sensorBuf, "Not detected", sizeof(sensorBuf) - 1);
+    }
+    printRow("AHT10:", sensorBuf);
+
     // Battery
     uint32_t batMv = readBatteryMv();
     char batBuf[24];
