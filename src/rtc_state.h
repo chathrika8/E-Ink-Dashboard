@@ -7,6 +7,8 @@
 
 #include <stdint.h>
 #include "config.h"
+#include <Arduino.h>
+#include <cstring>
 
 // Magic number to detect RTC state corruption / first boot
 #define RTC_MAGIC   0xDEADBEEFU

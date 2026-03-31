@@ -22,7 +22,7 @@ static char s_notifBuf[128];
 // ── Callbacks ─────────────────────────────────────────────────────────────────
 
 class ConfigWriteCallback : public NimBLECharacteristicCallbacks {
-    void onWrite(NimBLECharacteristic* pChar, NimBLEConnInfo& info) override {
+    void onWrite(NimBLECharacteristic* pChar) override {
         std::string val = pChar->getValue();
         strncpy(s_configBuf, val.c_str(), sizeof(s_configBuf) - 1);
         s_configBuf[sizeof(s_configBuf) - 1] = '\0';
@@ -31,7 +31,7 @@ class ConfigWriteCallback : public NimBLECharacteristicCallbacks {
 };
 
 class NotifWriteCallback : public NimBLECharacteristicCallbacks {
-    void onWrite(NimBLECharacteristic* pChar, NimBLEConnInfo& info) override {
+    void onWrite(NimBLECharacteristic* pChar) override {
         std::string val = pChar->getValue();
         strncpy(s_notifBuf, val.c_str(), sizeof(s_notifBuf) - 1);
         s_notifBuf[sizeof(s_notifBuf) - 1] = '\0';

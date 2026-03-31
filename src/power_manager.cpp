@@ -6,6 +6,8 @@
 #include <Arduino.h>
 #include <esp_sleep.h>
 #include <driver/rtc_io.h>
+#include <esp_wifi.h>
+#include <driver/gpio.h>
 
 // ── getWakeReason() ───────────────────────────────────────────────────────────
 WakeReason PowerManager::getWakeReason() {
@@ -15,6 +17,7 @@ WakeReason PowerManager::getWakeReason() {
             return WakeReason::Timer;
         case ESP_SLEEP_WAKEUP_EXT0:
         case ESP_SLEEP_WAKEUP_EXT1:
+        case ESP_SLEEP_WAKEUP_GPIO:
             return identifyButtonWake();
         case ESP_SLEEP_WAKEUP_UNDEFINED:
         default:
@@ -22,22 +25,16 @@ WakeReason PowerManager::getWakeReason() {
     }
 }
 
-// ── identifyButtonWake() ──────────────────────────────────────────────────────
 WakeReason PowerManager::identifyButtonWake() {
     // Both buttons are active-LOW with pull-ups.
     // The one that triggered wake will still be LOW immediately after wake.
-    pinMode(BTN_MODE_PIN,   INPUT_PULLUP);
-    pinMode(BTN_ACTION_PIN, INPUT_PULLUP);
+    pinMode(BTN_PIN, INPUT_PULLUP);
     delayMicroseconds(100); // Allow pin state to settle
 
-    // GPIO 5 is the primary deep-sleep wake source (EXT0); MODE is EXT1
-    // Check which is pressed
-    bool modePressed   = (digitalRead(BTN_MODE_PIN)   == LOW);
-    bool actionPressed = (digitalRead(BTN_ACTION_PIN) == LOW);
+    // GPIO 5 is the primary deep-sleep wake source (EXT0)
+    bool buttonPressed = (digitalRead(BTN_PIN) == LOW);
 
-    if (modePressed && !actionPressed) return WakeReason::ButtonMode;
-    if (actionPressed)                  return WakeReason::ButtonAction;
-    // Both pressed or neither (timer actually triggered with GPIO also low)
+    if (buttonPressed) return WakeReason::ButtonAction;  // Now single button for action
     return WakeReason::Timer;
 }
 
@@ -65,20 +62,18 @@ void PowerManager::prepareForSleep() {
     }
 
     // Buttons retain INPUT_PULLUP (needed to detect wake cause on next boot)
-    gpio_set_direction((gpio_num_t)BTN_MODE_PIN,   GPIO_MODE_INPUT);
-    gpio_set_pull_mode((gpio_num_t)BTN_MODE_PIN,   GPIO_PULLUP_ONLY);
-    gpio_set_direction((gpio_num_t)BTN_ACTION_PIN, GPIO_MODE_INPUT);
-    gpio_set_pull_mode((gpio_num_t)BTN_ACTION_PIN, GPIO_PULLUP_ONLY);
+    gpio_set_direction((gpio_num_t)BTN_PIN, GPIO_MODE_INPUT);
+    gpio_set_pull_mode((gpio_num_t)BTN_PIN, GPIO_PULLUP_ONLY);
 }
 
 // ── deepSleep() ───────────────────────────────────────────────────────────────
 void PowerManager::deepSleep(uint32_t sleepSeconds, bool enableButtonWake) {
     prepareForSleep();
 
-    // Configure BTN_ACTION (GPIO 5) as EXT0 wakeup (active LOW = button press)
+    // Configure BTN (GPIO 5) as GPIO wakeup (active LOW = button press)
     if (enableButtonWake) {
-        // EXT0: single GPIO, wake on LOW
-        esp_sleep_enable_ext0_wakeup((gpio_num_t)BTN_ACTION_PIN, 0 /* LOW = active */);
+        gpio_wakeup_enable((gpio_num_t)BTN_PIN, GPIO_INTR_LOW_LEVEL);
+        esp_sleep_enable_gpio_wakeup();
     }
 
     // Configure timer wakeup

@@ -4,6 +4,8 @@
 // All pin assignments, timing constants, and feature flags live here.
 // =============================================================================
 
+#define Serial Serial1
+
 // -----------------------------------------------------------------------------
 // E-Paper display — MH-ET LIVE 2.13" SSD1680, 4-wire SPI
 // -----------------------------------------------------------------------------
@@ -48,8 +50,7 @@
 // -----------------------------------------------------------------------------
 // GPIO — Buttons (active LOW, external 10 kΩ pull-up to 3.3 V)
 // -----------------------------------------------------------------------------
-#define BTN_MODE_PIN    10  // Short press = next mode; Long press ≥2 s = BLE config
-#define BTN_ACTION_PIN   5  // Force refresh, skip quote, dismiss notification; deep-sleep wake
+#define BTN_PIN    5  // Short press = next mode; Long press = action (refresh, skip, dismiss)
 
 #define BTN_LONG_PRESS_MS   2000  // ms to trigger long-press action
 #define BTN_DEBOUNCE_MS       50  // ms debounce window

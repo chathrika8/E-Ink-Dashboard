@@ -1,6 +1,7 @@
 // =============================================================================
 // InkPanel — WiFi Client Implementation
 // =============================================================================
+#include <Arduino.h>
 #include "wifi_client.h"
 #include "../config.h"
 #include <WiFiManager.h>

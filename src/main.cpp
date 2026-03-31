@@ -81,7 +81,7 @@ static bool     checkFactoryResetHold();
 // ── setup() ───────────────────────────────────────────────────────────────────
 void setup() {
 #ifdef INKPANEL_DEBUG
-    Serial.begin(115200);
+    Serial1.begin(115200);
     delay(300);
     Serial.println("[InkPanel] Boot");
 #endif
@@ -220,50 +220,30 @@ static void handleFirstBoot() {
 
 // ── handleButtonWake() ────────────────────────────────────────────────────────
 static void handleButtonWake(WakeReason reason) {
-    // Debounce: read buttons for BTN_LONG_PRESS_MS to detect long press
-    pinMode(BTN_MODE_PIN,   INPUT_PULLUP);
-    pinMode(BTN_ACTION_PIN, INPUT_PULLUP);
+    // Debounce: read button for BTN_LONG_PRESS_MS to detect long press
+    pinMode(BTN_PIN, INPUT_PULLUP);
 
     uint32_t t0 = millis();
-    bool modeHeld   = false;
-    bool actionHeld = false;
+    bool buttonHeld = false;
 
     // Check for long press (≥ BTN_LONG_PRESS_MS)
     while (millis() - t0 < BTN_LONG_PRESS_MS) {
-        bool modeDown   = (digitalRead(BTN_MODE_PIN)   == LOW);
-        bool actionDown = (digitalRead(BTN_ACTION_PIN) == LOW);
-
-        // Both held = factory reset (checked in setup() separately)
-        if (!modeDown && !actionDown) break; // Released early
+        bool buttonDown = (digitalRead(BTN_PIN) == LOW);
+        if (!buttonDown) break; // Released early
         delay(10);
     }
 
     // Re-read final state
-    bool modeDown   = (digitalRead(BTN_MODE_PIN)   == LOW);
-    bool actionDown = (digitalRead(BTN_ACTION_PIN) == LOW);
+    bool buttonDown = (digitalRead(BTN_PIN) == LOW);
     uint32_t holdMs = millis() - t0;
 
-    if (reason == WakeReason::ButtonMode) {
-        if (holdMs >= BTN_LONG_PRESS_MS && modeDown) {
+    if (reason == WakeReason::ButtonAction) {
+        if (holdMs >= BTN_LONG_PRESS_MS && buttonDown) {
             // Long press: enter BLE config mode
             g_rtc.ble_config_active = true;
         } else {
             // Short press: cycle to next mode
             rtc_next_mode();
-        }
-    } else if (reason == WakeReason::ButtonAction) {
-        // Short press: context-sensitive action
-        switch (g_rtc.active_mode) {
-            case MODE_QUOTE:
-                ModeQuote::advanceQuote(g_rtc);
-                break;
-            case MODE_NOTIFICATIONS:
-                ModeNotifications::dismissTop(g_rtc);
-                break;
-            default:
-                // Force immediate data refresh for current mode
-                g_rtc.last_sync = {}; // Reset all sync times to trigger refresh
-                break;
         }
     }
 }
@@ -315,7 +295,7 @@ static bool runDataFetch(ModeBase* mode) {
     bool connected = WifiClient().connect();
     if (!connected) {
 #ifdef INKPANEL_DEBUG
-        Serial.println("[InkPanel] WiFi connect failed — using cached data");
+        Serial1.println("[InkPanel] WiFi connect failed — using cached data");
 #endif
         return false;
     }
@@ -368,13 +348,11 @@ static uint32_t computeSleepInterval(ModeBase* mode) {
 
 // ── checkFactoryResetHold() ────────────────────────────────────────────────────
 static bool checkFactoryResetHold() {
-    pinMode(BTN_MODE_PIN,   INPUT_PULLUP);
-    pinMode(BTN_ACTION_PIN, INPUT_PULLUP);
+    pinMode(BTN_PIN, INPUT_PULLUP);
 
-    // Both must be held for 5 seconds
+    // Button must be held for 5 seconds
     uint32_t t0 = millis();
-    while ((digitalRead(BTN_MODE_PIN) == LOW) &&
-           (digitalRead(BTN_ACTION_PIN) == LOW)) {
+    while (digitalRead(BTN_PIN) == LOW) {
         if (millis() - t0 >= 5000) return true;
         delay(50);
     }

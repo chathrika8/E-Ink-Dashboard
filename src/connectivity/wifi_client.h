@@ -5,6 +5,7 @@
 // Provides connect/disconnect helpers that ensure BLE is stopped first.
 // =============================================================================
 #include <Arduino.h>
+#include "../config.h"
 
 class WiFiClient_ {
 public:
